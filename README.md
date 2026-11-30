@@ -48,6 +48,8 @@
 
 连接账号后，可查询该平台返回的投放数据。报表维度、指标和可执行的广告操作取决于平台 API 与账号授权。
 
+Amazon Ads 的 Sponsored Products 报表由平台异步生成，可在投放看板刷新报表进度。
+
 ### API 权限控制
 
 OCTER API 会按广告平台和账号校验权限。
@@ -76,6 +78,8 @@ OCTER API 会按广告平台和账号校验权限。
 2. 打开左侧栏 **OCTER Ads**，点击「连接 OCTER」，在同一台电脑的浏览器完成授权。
 3. 在 **OCTER** 绑定广告账号。GPT Ads 需要在 OCTER 绑定页填写 GPT Ads Manager 的 Advertiser API Key。
 
+如果先前已连接 OCTER，但看不到 Amazon Ads 或 TikTok Ads 的绑定状态，在插件的「账号连接」中点击「重新授权」，完成后刷新绑定状态。
+
 Web 版可通过 npm 安装。
 
 ```sh
@@ -95,3 +99,4 @@ dsh plugin --profile web add github:octer-ai/octer-ads-dsh
 - 「把最近 7 天 Google Ads 的花费、点击和转化做成周报，用折线图展示每日趋势，并附上广告系列明细。」
 - 「比较 Meta Ads 最近两周的花费和转化，找出花费上升但转化下滑的广告系列，给出优先排查的建议。」
 - 「汇总 Amazon Ads 最近 30 天的投放效果，按广告系列列出花费和点击，并标出花费最高的广告系列。」
+- 「帮我绑定 TikTok Ads。绑定完成后，查看最近 7 天各广告系列的花费和点击。」

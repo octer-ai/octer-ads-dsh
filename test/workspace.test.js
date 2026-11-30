@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { fromToolContent, summarize } from '../ui/report.js'
+import { fromToolContent, permissionLabel, summarize } from '../ui/report.js'
 import { extractMcp, registerWorkspace } from '../workspace.js'
 import { bindingPage } from '../binding.js'
 
@@ -15,6 +15,9 @@ test('aggregates structured report rows and preserves unavailable metrics', () =
     { type: 'text', text: '# Report' },
     { type: 'text', text: JSON.stringify(payload) },
   ] }), payload)
+  assert.equal(fromToolContent({ structuredContent: payload }), payload)
+  const pending = { state: 'processing', report_id: 'amazon-report' }
+  assert.equal(fromToolContent({ structuredContent: pending }), pending)
   assert.deepEqual(summarize(rows), {
     total: { spend: 20, clicks: 22, conversions: 0 },
     days: [
@@ -26,6 +29,24 @@ test('aggregates structured report rows and preserves unavailable metrics', () =
       { id: '2', name: 'Brand', spend: 0, clicks: 1, conversions: 0 },
     ],
   })
+})
+
+test('shows Amazon Ads permissions with campaign controls and TikTok Ads permissions', () => {
+  const amazon = {
+    platform: 'amazon_ads',
+    coverage: 'Octer Amazon Ads connection. Read access and asynchronous Sponsored Products reporting.',
+  }
+  assert.equal(permissionLabel(amazon), '只读')
+  assert.equal(permissionLabel({
+    ...amazon,
+    coverage: amazon.coverage + ' Campaign pause and activation with explicit approval are available.',
+  }), '读写')
+  assert.equal(permissionLabel({
+    platform: 'tiktok_ads', coverage: 'Octer TikTok Ads connection. Read access.',
+  }), '只读')
+  assert.equal(permissionLabel({
+    platform: 'tiktok_ads', coverage: 'Octer TikTok Ads connection. Read/write access with explicit approval for activation.',
+  }), '读写')
 })
 
 test('dashboard routes a paginated report through read-only MCP tools and rejects invalid requests', async () => {
@@ -54,6 +75,43 @@ test('dashboard routes a paginated report through read-only MCP tools and reject
   assert.equal(calls.length, 2)
 })
 
+test('dashboard polls Amazon Ads by report ID and pages TikTok Ads by date and cursor', async () => {
+  let rpc
+  const calls = []
+  const reportId = 'v1.' + 'a'.repeat(64)
+  registerWorkspace({
+    provide: (_key, service) => { rpc = service },
+    typert: { register() {} },
+    tools: {
+      get: tool => ({
+        async execute(args) {
+          calls.push({ tool, args })
+          if (tool === 'mcp__ads__get_performance' && args.platform === 'amazon_ads') {
+            return { structuredContent: { state: 'processing', report_id: reportId, rows: [] } }
+          }
+          return { structuredContent: { state: 'ready', rows: [] } }
+        },
+      }),
+    },
+  })
+  const signal = new AbortController().signal
+  const report = { action: 'report', account: '9876543210123456', start: '2026-11-20', end: '2026-11-22' }
+  const amazon = { ...report, platform: 'amazon_ads' }
+  const tiktok = { ...report, platform: 'tiktok_ads' }
+  const pending = await rpc.request(amazon, signal)
+  await rpc.request({ ...amazon, reportId: pending.report_id, cursor: '100' }, signal)
+  await rpc.request(tiktok, signal)
+  await rpc.request({ ...tiktok, cursor: '2:100' }, signal)
+  const dates = { start_date: report.start, end_date: report.end }
+  const account = { account_id: report.account, limit: 100 }
+  assert.deepEqual(calls, [
+    { tool: 'mcp__ads__get_performance', args: { platform: amazon.platform, ...account, ...dates } },
+    { tool: 'mcp__ads__get_amazon_report', args: { ...account, report_id: reportId, cursor: '100' } },
+    { tool: 'mcp__ads__get_performance', args: { platform: tiktok.platform, ...account, ...dates } },
+    { tool: 'mcp__ads__get_performance', args: { platform: tiktok.platform, ...account, ...dates, cursor: '2:100' } },
+  ])
+})
+
 test('dashboard distinguishes query failures from permission errors and empty reports', async () => {
   let rpc
   let failure
@@ -76,6 +134,8 @@ test('dashboard distinguishes query failures from permission errors and empty re
   assert.throws(() => extractMcp({ content: [] }), { message: 'OCTER 没有返回可用的报表数据。' })
   assert.throws(() => extractMcp({ isError: true, content: [{ type: 'text', text: 'provider_rate_limited: details' }] }),
     { message: '广告平台暂时限制查询频率，请稍后重试。' })
+  assert.throws(() => extractMcp({ isError: true, content: [{ type: 'text', text: 'report_too_large: upstream details' }] }),
+    { message: 'Amazon Ads 报表数据量过大，请缩短查询日期范围。' })
 })
 
 test('binding links identify DeepSeek Harness and preserve the selected ad platform', async () => {

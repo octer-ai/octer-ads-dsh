@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { bindingPage } from '../binding.js'
-import { dateRange, formatMetric, fromToolContent, labels, metrics, summarize } from './report.js'
+import { dateRange, formatMetric, fromToolContent, labels, metrics, permissionLabel, summarize } from './report.js'
 import { styles } from './styles.js'
 import amazonIcon from './platform-icons/amazon-ads.png'
 import googleIcon from './platform-icons/google-ads.svg'
@@ -120,11 +120,9 @@ function useAccounts(call, platform) {
 }
 
 function Permissions({ platform }) {
-  const coverage = platform?.coverage ?? ''
   if (!platform?.configured) return <span className="oads-muted">—</span>
-  if (/read\s*\/\s*write|读写/i.test(coverage)) return <span className="oads-pill">读写</span>
-  if (/read(?:-only| access)|只读/i.test(coverage)) return <span className="oads-pill">只读</span>
-  return <span className="oads-muted">以 OCTER 授权为准</span>
+  const label = permissionLabel(platform)
+  return label ? <span className="oads-pill">{label}</span> : <span className="oads-muted">以 OCTER 授权为准</span>
 }
 
 function Connection({ call, status, failure, reload, inventory, openDashboard }) {
@@ -134,6 +132,8 @@ function Connection({ call, status, failure, reload, inventory, openDashboard })
   const [platformLinks, setPlatformLinks] = useState({})
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
   const connected = status?.state === 'connected'
+  const missingPlatforms = ['amazon_ads', 'tiktok_ads'].filter(key =>
+    !inventory.platforms.some(platform => platform.platform === key))
 
   useEffect(() => {
     if (connected || !status?.pending) setUrl(null)
@@ -189,6 +189,9 @@ function Connection({ call, status, failure, reload, inventory, openDashboard })
         <h3>广告平台</h3>
         <button onClick={inventory.refresh} disabled={inventory.loading || busy}>{inventory.loading ? '刷新中…' : '刷新绑定状态'}</button>
       </div>
+      {inventory.platforms.length > 0 && missingPlatforms.length > 0 && <p className="oads-muted">
+        重新授权 OCTER 后可获取 {missingPlatforms.map(key => labels[key]).join('、')} 的绑定状态。
+      </p>}
       <ul>
         {Object.entries(labels).map(([key, label]) => {
           const item = inventory.platforms.find(platform => platform.platform === key)
@@ -314,7 +317,7 @@ function Dashboard({ call, platforms, preferences }) {
     if (!account || loading || !range.start || !range.end) return
     setLoading(true)
     setError('')
-    setOutput(null)
+    if (!reportId) setOutput(null)
     const key = JSON.stringify([platform, account.id, range.start, range.end])
     try {
       let cursor
@@ -373,7 +376,7 @@ function Workspace({ call, full, openDashboard }) {
   const [preferences, setPreferences] = useState(readPreferences)
   const status = useStatus(call)
   const connected = status.status?.state === 'connected'
-  const data = usePlatforms(call, connected)
+  const data = usePlatforms(call, connected && !status.status.pending)
   const available = data.platforms.filter(item => item.configured && labels[item.platform])
   return <div className={'oads ' + (full ? 'oads-workspace' : '')}>
     <style>{styles}</style>

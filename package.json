@@ -1,7 +1,7 @@
 {
   "name": "octer-ads-dsh",
-  "version": "0.3.0",
-  "description": "Free-forever ad management, optimization, and performance reporting for DeepSeek Harness.",
+  "version": "0.3.1",
+  "description": "Free-forever ad reporting and optimization for GPT Ads, Google Ads, Meta Ads, Microsoft Ads, Amazon Ads, and TikTok Ads in DeepSeek Harness.",
   "license": "MIT",
   "type": "module",
   "main": "./index.js",

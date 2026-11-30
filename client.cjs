@@ -51,6 +51,11 @@ var labels = {
   amazon_ads: "Amazon Ads",
   tiktok_ads: "TikTok Ads"
 };
+function permissionLabel({ platform, coverage = "" }) {
+  if (/read\s*\/\s*write|读写/i.test(coverage) || platform === "amazon_ads" && /\bcampaign pause and activation\b/i.test(coverage)) return "\u8BFB\u5199";
+  if (/read(?:-only| access)|只读/i.test(coverage)) return "\u53EA\u8BFB";
+  return "";
+}
 var metrics = [
   ["spend", "\u82B1\u8D39"],
   ["impressions", "\u5C55\u793A"],
@@ -103,12 +108,14 @@ function summarize(rows) {
   };
 }
 function fromToolContent(block) {
+  const structured = block?.structuredContent;
+  if (Array.isArray(structured?.rows) || structured?.state === "processing") return structured;
   const content = block?.content ?? [];
   for (const item of content) {
     if (item.type !== "text" || !item.text?.trim().startsWith("{")) continue;
     try {
       const parsed = JSON.parse(item.text);
-      if (Array.isArray(parsed.rows) || parsed.state === "processing") return parsed;
+      if (Array.isArray(parsed?.rows) || parsed?.state === "processing") return parsed;
     } catch {
     }
   }
@@ -377,11 +384,9 @@ function useAccounts(call, platform) {
   return state.platform === platform ? state : { accounts: [], error: "", loading: Boolean(platform) };
 }
 function Permissions({ platform }) {
-  const coverage = platform?.coverage ?? "";
   if (!platform?.configured) return /* @__PURE__ */ import_react.default.createElement("span", { className: "oads-muted" }, "\u2014");
-  if (/read\s*\/\s*write|读写/i.test(coverage)) return /* @__PURE__ */ import_react.default.createElement("span", { className: "oads-pill" }, "\u8BFB\u5199");
-  if (/read(?:-only| access)|只读/i.test(coverage)) return /* @__PURE__ */ import_react.default.createElement("span", { className: "oads-pill" }, "\u53EA\u8BFB");
-  return /* @__PURE__ */ import_react.default.createElement("span", { className: "oads-muted" }, "\u4EE5 OCTER \u6388\u6743\u4E3A\u51C6");
+  const label = permissionLabel(platform);
+  return label ? /* @__PURE__ */ import_react.default.createElement("span", { className: "oads-pill" }, label) : /* @__PURE__ */ import_react.default.createElement("span", { className: "oads-muted" }, "\u4EE5 OCTER \u6388\u6743\u4E3A\u51C6");
 }
 function Connection({ call, status, failure, reload, inventory, openDashboard }) {
   const [notice, setNotice] = (0, import_react.useState)("");
@@ -390,6 +395,7 @@ function Connection({ call, status, failure, reload, inventory, openDashboard })
   const [platformLinks, setPlatformLinks] = (0, import_react.useState)({});
   const [confirmDisconnect, setConfirmDisconnect] = (0, import_react.useState)(false);
   const connected = status?.state === "connected";
+  const missingPlatforms = ["amazon_ads", "tiktok_ads"].filter((key) => !inventory.platforms.some((platform) => platform.platform === key));
   (0, import_react.useEffect)(() => {
     if (connected || !status?.pending) setUrl(null);
     if (!connected) setPlatformLinks({});
@@ -419,7 +425,7 @@ function Connection({ call, status, failure, reload, inventory, openDashboard })
   ), activeUrl && connected && /* @__PURE__ */ import_react.default.createElement("a", { href: activeUrl, target: "_blank", rel: "noopener noreferrer" }, "\u7EE7\u7EED\u6D4F\u89C8\u5668\u6388\u6743"), (connected || status?.pending) && /* @__PURE__ */ import_react.default.createElement("button", { disabled: busy, onClick: () => setConfirmDisconnect(true) }, "\u65AD\u5F00\u8FDE\u63A5"), connected && /* @__PURE__ */ import_react.default.createElement("a", { href: bindingPage, target: "_blank", rel: "noopener noreferrer" }, "\u5728 OCTER \u7BA1\u7406\u5E7F\u544A\u8D26\u53F7 \u2197"), openDashboard && /* @__PURE__ */ import_react.default.createElement("button", { onClick: openDashboard }, "\u6253\u5F00\u6295\u653E\u770B\u677F")), confirmDisconnect && /* @__PURE__ */ import_react.default.createElement("div", { className: "oads-confirm" }, /* @__PURE__ */ import_react.default.createElement("p", null, "\u6E05\u9664\u5F53\u524D Harness \u4E2D\u4FDD\u5B58\u7684\u6388\u6743\u3002\u5E7F\u544A\u8D26\u53F7\u4ECD\u7ED1\u5B9A\u5728 OCTER\u3002"), /* @__PURE__ */ import_react.default.createElement("button", { disabled: busy, onClick: () => void perform("disconnect", {}, () => {
     setConfirmDisconnect(false);
     setUrl(null);
-  }) }, "\u786E\u8BA4\u65AD\u5F00"), /* @__PURE__ */ import_react.default.createElement("button", { onClick: () => setConfirmDisconnect(false) }, "\u53D6\u6D88")), (notice || failure || inventory.error) && /* @__PURE__ */ import_react.default.createElement("p", { role: "alert", className: "oads-error" }, notice || failure || inventory.error), connected && /* @__PURE__ */ import_react.default.createElement("div", { className: "oads-platforms" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "oads-heading" }, /* @__PURE__ */ import_react.default.createElement("h3", null, "\u5E7F\u544A\u5E73\u53F0"), /* @__PURE__ */ import_react.default.createElement("button", { onClick: inventory.refresh, disabled: inventory.loading || busy }, inventory.loading ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0\u7ED1\u5B9A\u72B6\u6001")), /* @__PURE__ */ import_react.default.createElement("ul", null, Object.entries(labels).map(([key, label]) => {
+  }) }, "\u786E\u8BA4\u65AD\u5F00"), /* @__PURE__ */ import_react.default.createElement("button", { onClick: () => setConfirmDisconnect(false) }, "\u53D6\u6D88")), (notice || failure || inventory.error) && /* @__PURE__ */ import_react.default.createElement("p", { role: "alert", className: "oads-error" }, notice || failure || inventory.error), connected && /* @__PURE__ */ import_react.default.createElement("div", { className: "oads-platforms" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "oads-heading" }, /* @__PURE__ */ import_react.default.createElement("h3", null, "\u5E7F\u544A\u5E73\u53F0"), /* @__PURE__ */ import_react.default.createElement("button", { onClick: inventory.refresh, disabled: inventory.loading || busy }, inventory.loading ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0\u7ED1\u5B9A\u72B6\u6001")), inventory.platforms.length > 0 && missingPlatforms.length > 0 && /* @__PURE__ */ import_react.default.createElement("p", { className: "oads-muted" }, "\u91CD\u65B0\u6388\u6743 OCTER \u540E\u53EF\u83B7\u53D6 ", missingPlatforms.map((key) => labels[key]).join("\u3001"), " \u7684\u7ED1\u5B9A\u72B6\u6001\u3002"), /* @__PURE__ */ import_react.default.createElement("ul", null, Object.entries(labels).map(([key, label]) => {
     const item = inventory.platforms.find((platform) => platform.platform === key);
     return /* @__PURE__ */ import_react.default.createElement("li", { key }, /* @__PURE__ */ import_react.default.createElement("strong", { className: "oads-platform-name" }, /* @__PURE__ */ import_react.default.createElement("img", { className: "oads-platform-icon", src: platformIcons[key], alt: "", width: "22", height: "22" }), label), /* @__PURE__ */ import_react.default.createElement("span", null, item?.configured ? "\u5DF2\u7ED1\u5B9A" : item ? "\u672A\u7ED1\u5B9A" : inventory.loading ? "\u68C0\u6D4B\u4E2D" : "\u672A\u8FD4\u56DE\u72B6\u6001"), /* @__PURE__ */ import_react.default.createElement("div", { className: "oads-platform-permission" }, /* @__PURE__ */ import_react.default.createElement(Permissions, { platform: item })), platformLinks[key] ? /* @__PURE__ */ import_react.default.createElement("a", { href: platformLinks[key], target: "_blank", rel: "noopener noreferrer" }, "\u7EE7\u7EED\u7ED1\u5B9A \u2197") : item && !item.configured && /* @__PURE__ */ import_react.default.createElement(
       "button",
@@ -509,7 +515,7 @@ function Dashboard({ call, platforms, preferences }) {
     if (!account || loading || !range.start || !range.end) return;
     setLoading(true);
     setError("");
-    setOutput(null);
+    if (!reportId) setOutput(null);
     const key = JSON.stringify([platform, account.id, range.start, range.end]);
     try {
       let cursor;
@@ -566,7 +572,7 @@ function Workspace({ call, full, openDashboard }) {
   const [preferences, setPreferences] = (0, import_react.useState)(readPreferences);
   const status = useStatus(call);
   const connected = status.status?.state === "connected";
-  const data = usePlatforms(call, connected);
+  const data = usePlatforms(call, connected && !status.status.pending);
   const available = data.platforms.filter((item) => item.configured && labels[item.platform]);
   return /* @__PURE__ */ import_react.default.createElement("div", { className: "oads " + (full ? "oads-workspace" : "") }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), full && /* @__PURE__ */ import_react.default.createElement("header", { className: "oads-hero" }, /* @__PURE__ */ import_react.default.createElement("p", null, "OCTER Ads"), /* @__PURE__ */ import_react.default.createElement("h1", null, "\u6295\u653E\u770B\u677F"), /* @__PURE__ */ import_react.default.createElement("span", null, "\u67E5\u8BE2\u6295\u653E\u6548\u679C\u3001\u4F18\u5316\u5E7F\u544A\u6295\u653E\uFF0C\u64CD\u4F5C\u6743\u9650\u7531 OCTER \u63A7\u5236\u3002")), full && /* @__PURE__ */ import_react.default.createElement(Dashboard, { call, platforms: available, preferences }), /* @__PURE__ */ import_react.default.createElement(Connection, { call, ...status, inventory: data, openDashboard }), /* @__PURE__ */ import_react.default.createElement(Settings, { call, platforms: available, preferences, onSave: setPreferences }));
 }

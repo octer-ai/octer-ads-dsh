@@ -18,10 +18,11 @@ const toolErrors = {
   invalid_provider_response: '广告平台返回的数据格式异常，请稍后重试。',
   report_expired: '报表已过期，请重新查询。',
   report_failed: '广告平台未能生成报表，请重新查询。',
+  report_too_large: 'Amazon Ads 报表数据量过大，请缩短查询日期范围。',
 }
 
 function toolFailure(message = '') {
-  const code = message.match(/\b(provider_[a-z_]+|invalid_[a-z_]+|report_expired|report_failed):/)?.[1]
+  const code = message.match(/\b(provider_[a-z_]+|invalid_[a-z_]+|report_[a-z_]+):/)?.[1]
   if (code && Object.hasOwn(toolErrors, code)) return new Error(toolErrors[code])
   if (/timed out|timeout|ETIMEDOUT/i.test(message)) return new Error('OCTER 查询超时，请稍后重试。')
   return new Error('OCTER 暂时无法完成请求，请稍后重试。')

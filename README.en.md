@@ -48,6 +48,8 @@
 
 Connect an account to query the performance data the platform returns. Report dimensions, metrics, and available actions depend on the platform API and account permissions.
 
+Amazon Ads generates Sponsored Products reports asynchronously. You can refresh the report status in the dashboard.
+
 ### API permission controls
 
 The OCTER API checks permissions for each ad platform and account.
@@ -76,6 +78,8 @@ Screenshots use a demo account and simulated performance data. The interface sho
 2. Open **OCTER Ads** in the sidebar and authorize OCTER in a browser on the same computer.
 3. Link ad accounts in **OCTER**. For GPT Ads, enter your Advertiser API Key from GPT Ads Manager on the OCTER connection page.
 
+If you already connected OCTER and Amazon Ads or TikTok Ads has no connection status, reauthorize OCTER in the plugin and refresh the connection status.
+
 To install in the web profile from npm, run the following command.
 
 ```sh
@@ -95,3 +99,4 @@ dsh plugin --profile web add github:octer-ai/octer-ads-dsh
 - “Create a Google Ads weekly report with daily trends for spend, clicks, and conversions, plus a campaign breakdown.”
 - “Compare the last two weeks of Meta Ads spend and conversions. Flag campaigns with rising spend and falling conversions, and suggest what to investigate first.”
 - “Summarize the last 30 days of Amazon Ads spend and clicks by campaign, and highlight the highest-spending campaign.”
+- “Help me link my TikTok Ads account. Once it’s linked, show spend and clicks by campaign for the last 7 days.”

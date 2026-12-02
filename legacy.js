@@ -39,7 +39,7 @@ export function createLegacyAccount(credentials, oauth = createOAuthClient()) {
           grant = stored?.payload
           if (!grant || grant.expiresAt - Date.now() > refreshLeadMs) return undefined
           const updated = await oauth.refresh(grant, lifetime.signal)
-          return { kind: 'octer-ads-oauth', payload: updated }
+          return { kind: 'grant', payload: updated }
         })
         grant = record?.payload ?? grant
         if (!grant || grant.expiresAt <= Date.now()) {
@@ -79,7 +79,7 @@ export function createLegacyAccount(credentials, oauth = createOAuthClient()) {
       serial(async () => {
         lifetime.signal.throwIfAborted()
         attempt.signal.throwIfAborted()
-        await credentials.modifyRecord(grantKey, async () => ({ kind: 'octer-ads-oauth', payload: grant }))
+        await credentials.modifyRecord(grantKey, async () => ({ kind: 'grant', payload: grant }))
         await publish(grant)
       }), finish)
     current = { attempt, link }

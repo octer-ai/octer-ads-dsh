@@ -92,6 +92,10 @@ You can also install from GitHub.
 dsh plugin --profile web add github:octer-ai/octer-ads-dsh
 ```
 
+### Recover from a legacy OAuth credential error
+
+If the startup log reports an unknown kind `octer-ads-oauth` for `octer-ads/legacy-oauth`, fully quit Harness and make a local backup of `~/.dsh/.credentials.yaml` (use the directory set by `DSH_HOME` if applicable). Under `records`, find `octer-ads/legacy-oauth` and change its `kind: octer-ads-oauth` to `kind: grant`, keeping the `payload`. Reopen Harness and update OCTER Ads to a version that includes this fix. The file contains login tokens, so keep the backup on your machine.
+
 ## Try in chat
 
 - `ads` — check connected platforms.

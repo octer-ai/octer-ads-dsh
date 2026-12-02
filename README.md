@@ -92,6 +92,10 @@ dsh plugin --profile web add octer-ads-dsh
 dsh plugin --profile web add github:octer-ai/octer-ads-dsh
 ```
 
+### 从旧版 OAuth 凭据错误恢复
+
+如果启动日志提示 `octer-ads/legacy-oauth` 的类型 `octer-ads-oauth` 无法识别，请完全退出 Harness，并在本地备份 `~/.dsh/.credentials.yaml`（设置了 `DSH_HOME` 时使用该目录）。在 `records` 下找到 `octer-ads/legacy-oauth`，仅将该项的 `kind: octer-ads-oauth` 改为 `kind: grant`，保留 `payload`。重新打开 Harness 后，将 OCTER Ads 更新到包含此修复的版本。凭据文件含登录令牌，请将备份保存在本机。
+
 ## 对话示例
 
 - `ads` — 查看已绑定的平台。

@@ -78,6 +78,7 @@ test('authorizes with PKCE, restores and refreshes the grant, and clears it on d
     assert.equal(completed.status, 200)
     assert.doesNotMatch(await completed.text(), /access-1|refresh-1|test-code/)
     assert.equal(access, 'access-1')
+    assert.equal(saved.kind, 'grant', 'Harness must be able to load a newly authorized grant on restart')
     assert.equal(saved.payload.refresh, 'refresh-1')
     await account.dispose()
 
@@ -87,6 +88,7 @@ test('authorizes with PKCE, restores and refreshes the grant, and clears it on d
     saved.payload.expiresAt = Date.now() - 1000
     assert.equal(await account.sync(), true)
     assert.equal(access, 'access-2')
+    assert.equal(saved.kind, 'grant', 'refresh must keep the grant readable by Harness')
     assert.equal(saved.payload.refresh, 'refresh-2')
 
     saved.payload.expiresAt = Date.now() - 1000

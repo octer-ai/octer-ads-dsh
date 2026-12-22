@@ -6,6 +6,8 @@
 
 **Free-forever ad management and optimization.** OCTER Ads supports GPT Ads, Google Ads, Meta Ads, Microsoft Ads, Amazon Ads, and TikTok Ads. OCTER checks account and API permissions. Ad platforms bill for ad spend. [OCTER Ads](https://ads-mcp.octer.ai/)
 
+[Try the sample data and six read-only reporting prompts (中文)](docs/weekly-review.zh.md). No ad account is needed for the sample exercise.
+
 ## What you get
 
 <table>

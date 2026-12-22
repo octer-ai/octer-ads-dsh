@@ -6,6 +6,8 @@
 
 **永久免费的广告管理和优化插件。** 支持 GPT Ads、Google Ads、Meta Ads、Microsoft Ads、Amazon Ads 和 TikTok Ads。实际投放费用由各平台结算，账号和操作权限由 OCTER API 校验。 [OCTER Ads 官网](https://ads-mcp.octer.ai/)
 
+[用四行模拟数据练习广告复盘](docs/weekly-review.zh.md) · 无需绑定账号，附六个平台的只读提问模板。
+
 ## 装好后能做什么
 
 <table>
